@@ -1,0 +1,383 @@
+import React, { useMemo, useState } from 'react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { DEV_PRODUCTS, DEV_VENDORS, FASHION_CATEGORIES } from '../../data/devCatalog';
+import { FashionCategoryId } from '../../types/marketplace';
+import { ProductCard } from './ProductCard';
+
+export type SortOption = 'featured' | 'newest' | 'price-asc' | 'price-desc';
+export type PriceRangeOption = 'all' | 'under-50' | '50-90' | '90-plus';
+
+interface CatalogSectionProps {
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
+  selectedCategory: FashionCategoryId;
+  onCategoryChange: (cat: FashionCategoryId) => void;
+  selectedVendorId: string;
+  onVendorChange: (vendorId: string) => void;
+  sortBy: SortOption;
+  onSortChange: (sort: SortOption) => void;
+  searchInputRef?: React.RefObject<HTMLInputElement | null>;
+  onSelectProduct: (productId: string) => void;
+  onSelectVendor: (vendorId: string) => void;
+}
+
+export const CatalogSection: React.FC<CatalogSectionProps> = ({
+  searchQuery,
+  onSearchChange,
+  selectedCategory,
+  onCategoryChange,
+  selectedVendorId,
+  onVendorChange,
+  sortBy,
+  onSortChange,
+  searchInputRef,
+  onSelectProduct,
+  onSelectVendor,
+}) => {
+  const [priceRange, setPriceRange] = useState<PriceRangeOption>('all');
+  const [selectedSize, setSelectedSize] = useState<string>('all');
+  const [selectedColor, setSelectedColor] = useState<string>('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const availableSizes = useMemo(() => {
+    const set = new Set<string>();
+    DEV_PRODUCTS.forEach((p) => {
+      p.variants.forEach((v) => {
+        if (v.size && v.stockQuantity > 0) set.add(v.size);
+      });
+    });
+    return Array.from(set);
+  }, []);
+
+  const availableColors = useMemo(() => {
+    const set = new Set<string>();
+    DEV_PRODUCTS.forEach((p) => {
+      p.variants.forEach((v) => {
+        if (v.colorName && v.stockQuantity > 0) set.add(v.colorName);
+      });
+    });
+    return Array.from(set);
+  }, []);
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    const list = DEV_PRODUCTS.filter((product) => {
+      if (!product.isAvailable) return false;
+      if (selectedCategory !== 'all' && product.categoryId !== selectedCategory) return false;
+      if (selectedVendorId !== 'all' && product.vendorId !== selectedVendorId) return false;
+
+      const effectivePrice = product.discountedPriceUsd ?? product.priceUsd;
+      if (priceRange === 'under-50' && effectivePrice >= 50) return false;
+      if (priceRange === '50-90' && (effectivePrice < 50 || effectivePrice > 90)) return false;
+      if (priceRange === '90-plus' && effectivePrice <= 90) return false;
+
+      if (
+        selectedSize !== 'all' &&
+        !product.variants.some((v) => v.size === selectedSize && v.stockQuantity > 0)
+      ) {
+        return false;
+      }
+
+      if (
+        selectedColor !== 'all' &&
+        !product.variants.some((v) => v.colorName === selectedColor && v.stockQuantity > 0)
+      ) {
+        return false;
+      }
+
+      if (q) {
+        const vendorName =
+          DEV_VENDORS.find((v) => v.id === product.vendorId)?.name.toLowerCase() ?? '';
+        const matches =
+          product.name.toLowerCase().includes(q) ||
+          product.description.toLowerCase().includes(q) ||
+          product.fabricOrMaterial.toLowerCase().includes(q) ||
+          vendorName.includes(q);
+        if (!matches) return false;
+      }
+
+      return true;
+    });
+
+    const sorted = [...list];
+    if (sortBy === 'newest') {
+      sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    } else if (sortBy === 'price-asc') {
+      sorted.sort(
+        (a, b) =>
+          (a.discountedPriceUsd ?? a.priceUsd) - (b.discountedPriceUsd ?? b.priceUsd)
+      );
+    } else if (sortBy === 'price-desc') {
+      sorted.sort(
+        (a, b) =>
+          (b.discountedPriceUsd ?? b.priceUsd) - (a.discountedPriceUsd ?? a.priceUsd)
+      );
+    } else {
+      sorted.sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
+    }
+
+    return sorted;
+  }, [searchQuery, selectedCategory, selectedVendorId, priceRange, selectedSize, selectedColor, sortBy]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    selectedCategory !== 'all' ||
+    selectedVendorId !== 'all' ||
+    priceRange !== 'all' ||
+    selectedSize !== 'all' ||
+    selectedColor !== 'all';
+
+  const resetAllFilters = () => {
+    onSearchChange('');
+    onCategoryChange('all');
+    onVendorChange('all');
+    setPriceRange('all');
+    setSelectedSize('all');
+    setSelectedColor('all');
+    onSortChange('featured');
+  };
+
+  return (
+    <section id="kolo-catalog" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+      {/* Section Header & Search Bar */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-[#E2E8F0]">
+        <div>
+          <p className="text-xs font-semibold text-[#002868] tracking-wide">
+            Curated Fashion Directory
+          </p>
+          <h2 className="mt-1 font-editorial text-3xl sm:text-4xl font-bold text-[#071B3A] tracking-tight">
+            Explore the Collection
+          </h2>
+          <p className="mt-1.5 text-sm text-slate-600">
+            Browse verified fashion pieces across Monrovia studios.
+          </p>
+        </div>
+
+        {/* Search Input + Filter Toggle + Sort */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+          <div className="relative flex-1 sm:w-72">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Search shirts, dresses, vendors..."
+              aria-label="Search products and vendors"
+              className="w-full min-h-[44px] pl-10 pr-9 py-2 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#071B3A] placeholder:text-slate-400 focus:outline-none focus:border-[#002868] focus:ring-1 focus:ring-[#002868]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onSearchChange('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-[#071B3A]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((prev) => !prev)}
+              aria-expanded={filtersOpen}
+              className={`min-h-[44px] px-4 py-2 rounded-lg border text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+                filtersOpen || hasActiveFilters
+                  ? 'border-[#002868] bg-[#002868]/5 text-[#002868]'
+                  : 'border-[#E2E8F0] bg-white text-[#071B3A] hover:bg-slate-50'
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              <span>Filters</span>
+            </button>
+
+            <label className="sr-only" htmlFor="catalog-sort">
+              Sort products
+            </label>
+            <select
+              id="catalog-sort"
+              value={sortBy}
+              onChange={(e) => onSortChange(e.target.value as SortOption)}
+              className="min-h-[44px] px-3 py-2 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#071B3A] focus:outline-none focus:border-[#002868]"
+            >
+              <option value="featured">Featured</option>
+              <option value="newest">Newest</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Scrollable Fashion Category Tabs */}
+      <div
+        className="flex items-center gap-2 overflow-x-auto py-4 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-[#F1F5F9]"
+        role="tablist"
+        aria-label="Fashion Categories"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={selectedCategory === 'all'}
+          onClick={() => onCategoryChange('all')}
+          className={`min-h-[40px] px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
+            selectedCategory === 'all'
+              ? 'bg-[#002868] text-white'
+              : 'bg-[#F8FAFC] text-slate-600 hover:text-[#071B3A] hover:bg-slate-100'
+          }`}
+        >
+          All Fashion
+        </button>
+
+        {FASHION_CATEGORIES.map((category) => (
+          <button
+            key={category.id}
+            type="button"
+            role="tab"
+            aria-selected={selectedCategory === category.id}
+            onClick={() => onCategoryChange(category.id)}
+            className={`min-h-[40px] px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
+              selectedCategory === category.id
+                ? 'bg-[#002868] text-white'
+                : 'bg-[#F8FAFC] text-slate-600 hover:text-[#071B3A] hover:bg-slate-100'
+            }`}
+          >
+            {category.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Expandable Filter Panel */}
+      {filtersOpen && (
+        <div className="py-5 px-4 sm:px-6 mt-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div>
+            <label htmlFor="filter-price" className="block text-xs font-semibold text-[#071B3A] mb-1.5">
+              Price Range (USD)
+            </label>
+            <select
+              id="filter-price"
+              value={priceRange}
+              onChange={(e) => setPriceRange(e.target.value as PriceRangeOption)}
+              className="w-full min-h-[42px] px-3 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#071B3A]"
+            >
+              <option value="all">All Prices</option>
+              <option value="under-50">Under $50</option>
+              <option value="50-90">$50 – $90</option>
+              <option value="90-plus">Over $90</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="filter-vendor" className="block text-xs font-semibold text-[#071B3A] mb-1.5">
+              Local Brand / Vendor
+            </label>
+            <select
+              id="filter-vendor"
+              value={selectedVendorId}
+              onChange={(e) => onVendorChange(e.target.value)}
+              className="w-full min-h-[42px] px-3 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#071B3A]"
+            >
+              <option value="all">All Verified Brands</option>
+              {DEV_VENDORS.map((vendor) => (
+                <option key={vendor.id} value={vendor.id}>
+                  {vendor.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="filter-size" className="block text-xs font-semibold text-[#071B3A] mb-1.5">
+              Available Size
+            </label>
+            <select
+              id="filter-size"
+              value={selectedSize}
+              onChange={(e) => setSelectedSize(e.target.value)}
+              className="w-full min-h-[42px] px-3 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#071B3A]"
+            >
+              <option value="all">Any Size</option>
+              {availableSizes.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="filter-color" className="block text-xs font-semibold text-[#071B3A] mb-1.5">
+              Colour
+            </label>
+            <select
+              id="filter-color"
+              value={selectedColor}
+              onChange={(e) => setSelectedColor(e.target.value)}
+              className="w-full min-h-[42px] px-3 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#071B3A]"
+            >
+              <option value="all">Any Colour</option>
+              {availableColors.map((color) => (
+                <option key={color} value={color}>
+                  {color}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
+
+      {/* Results Bar */}
+      <div className="flex items-center justify-between py-4 text-xs text-slate-500">
+        <span className="font-mono tabular-nums">
+          {filteredProducts.length} {filteredProducts.length === 1 ? 'item' : 'items'} shown
+        </span>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="text-[#BF0A30] font-medium hover:underline"
+          >
+            Reset filters
+          </button>
+        )}
+      </div>
+
+      {/* Uniform Product Grid */}
+      {filteredProducts.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+          {filteredProducts.map((product) => {
+            const vendor = DEV_VENDORS.find((v) => v.id === product.vendorId);
+            return (
+              <ProductCard
+                key={product.id}
+                product={product}
+                vendor={vendor}
+                onSelectProduct={onSelectProduct}
+                onSelectVendor={onSelectVendor}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div className="py-16 px-6 text-center rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]">
+          <h3 className="font-display text-lg font-semibold text-[#071B3A]">
+            No matching fashion items found
+          </h3>
+          <p className="mt-2 text-sm text-slate-600 max-w-md mx-auto">
+            Try clearing one or more filters or searching with a broader term.
+          </p>
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="mt-5 min-h-[44px] px-5 py-2.5 rounded-lg bg-[#002868] text-white text-sm font-medium hover:bg-[#071B3A] transition-colors"
+          >
+            Show All Fashion
+          </button>
+        </div>
+      )}
+    </section>
+  );
+};

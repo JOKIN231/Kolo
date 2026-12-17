@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="96" fill="#002868"/>
+  <!-- Minimalist Market-House / Storefront Symbol -->
+  <path d="M116 208L148 132H364L396 208" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Awning stripes referencing Liberian colors cleanly -->
+  <rect x="116" y="208" width="280" height="32" rx="6" fill="#BF0A30"/>
+  <!-- Storefront frame -->
+  <path d="M140 240V376H372V240" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Door / architectural arch -->
+  <path d="M216 376V296C216 278.327 230.327 264 248 264H264C281.673 264 296 278.327 296 296V376" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Single architectural star accent -->
+  <polygon points="256,82 263,102 284,102 267,114 273,134 256,122 239,134 245,114 228,102 249,102" fill="#FFFFFF"/>
+</svg>
