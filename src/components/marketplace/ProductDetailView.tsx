@@ -141,7 +141,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
             <span>Material: {product.fabricOrMaterial}</span>
             {selectedVariant && (
-              <span className="font-mono">SKU: {selectedVariant.sku}</span>
+              <span className="font-sans tabular-nums">SKU: {selectedVariant.sku}</span>
             )}
           </div>
         </div>
@@ -167,7 +167,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               {product.name}
             </h1>
 
-            <div className="pt-2 flex items-baseline gap-3 font-mono tabular-nums">
+            <div className="pt-2 flex items-baseline gap-3 font-sans tabular-nums">
               <span className="text-2xl font-semibold text-[#071B3A]">
                 ${effectivePrice.toFixed(2)}
               </span>
@@ -195,7 +195,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 {product.hasVariations ? 'Select Size & Colour' : 'Edition'}
               </span>
               <span
-                className={`text-xs font-mono tabular-nums ${
+                className={`text-xs font-sans tabular-nums ${
                   variantStock === 0
                     ? 'text-[#BF0A30] font-semibold'
                     : variantStock <= 3
@@ -261,7 +261,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 >
                   <Minus className="w-4 h-4" />
                 </button>
-                <span className="w-10 text-center font-mono tabular-nums text-sm font-semibold text-[#071B3A]">
+                <span className="w-10 text-center font-sans tabular-nums text-sm font-semibold text-[#071B3A]">
                   {remainingAddable === 0 ? 0 : quantity}
                 </span>
                 <button
@@ -348,7 +348,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           <h2 className="font-display text-xl sm:text-2xl font-bold text-[#071B3A] mb-6">
             More from Local Fashion
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-6">
             {relatedProducts.map((item) => (
               <ProductCard
                 key={item.id}

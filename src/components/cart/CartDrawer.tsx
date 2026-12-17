@@ -78,7 +78,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <>
               {uniqueVendorCount > 1 && (
                 <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-slate-600 leading-relaxed">
-                  Items from {uniqueVendorCount} local studios are combined in one checkout and prepared as separate vendor fulfilments.
+                  Items from {uniqueVendorCount} local studios are combined in one checkout and prepared by each boutique.
                 </div>
               )}
 
@@ -87,28 +87,30 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   const vendor = DEV_VENDORS.find((v) => v.id === item.vendorId);
                   return (
                     <li key={item.key} className="py-4 flex gap-3.5">
-                      <div className="w-20 h-16 rounded-lg overflow-hidden bg-[#F8FAFC] border border-[#E2E8F0] shrink-0">
-                        <ProductMedia product={item.product} />
+                      <div className="w-20 h-24 rounded-lg overflow-hidden bg-[#F8FAFC] border border-[#E2E8F0] shrink-0">
+                        <ProductMedia product={item.product} compact />
                       </div>
 
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-sm font-semibold text-[#071B3A] leading-snug line-clamp-2">
-                            {item.product.name}
-                          </h3>
-                          <button
-                            type="button"
-                            onClick={() => onRemoveItem(item.key)}
-                            aria-label={`Remove ${item.product.name}`}
-                            className="p-1.5 -mr-1.5 text-slate-400 hover:text-[#BF0A30] transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
+                      <div className="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="text-sm font-semibold text-[#071B3A] leading-snug line-clamp-2">
+                              {item.product.name}
+                            </h3>
+                            <button
+                              type="button"
+                              onClick={() => onRemoveItem(item.key)}
+                              aria-label={`Remove ${item.product.name}`}
+                              className="p-1.5 -mr-1.5 text-slate-400 hover:text-[#BF0A30] transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
 
-                        <p className="text-xs text-slate-500 truncate">
-                          {vendor?.name} · {item.variantLabel}
-                        </p>
+                          <p className="mt-0.5 text-xs text-slate-500 truncate">
+                            {vendor?.name} · {item.variantLabel}
+                          </p>
+                        </div>
 
                         <div className="pt-2 flex items-center justify-between gap-2">
                           <div className="inline-flex items-center rounded-md border border-[#E2E8F0]">
@@ -120,7 +122,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             >
                               <Minus className="w-3.5 h-3.5" />
                             </button>
-                            <span className="w-8 text-center text-xs font-mono tabular-nums font-semibold">
+                            <span className="w-8 text-center text-xs font-sans tabular-nums font-semibold">
                               {item.quantity}
                             </span>
                             <button
@@ -134,7 +136,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             </button>
                           </div>
 
-                          <span className="font-mono tabular-nums text-sm font-semibold text-[#071B3A]">
+                          <span className="font-sans tabular-nums text-sm font-semibold text-[#071B3A]">
                             ${item.lineSubtotalUsd.toFixed(2)}
                           </span>
                         </div>
@@ -153,12 +155,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-sm text-slate-600">
                 <span>Subtotal</span>
-                <span className="font-mono tabular-nums font-semibold text-[#071B3A] text-base">
+                <span className="font-sans tabular-nums font-semibold text-[#071B3A] text-base">
                   ${subtotalUsd.toFixed(2)} USD
                 </span>
               </div>
               <p className="text-xs text-slate-500">
-                Delivery fees across Monrovia zones are confirmed at checkout once Phase 5 dispatch is active.
+                Delivery options and applicable fees will be displayed before order confirmation.
               </p>
             </div>
 

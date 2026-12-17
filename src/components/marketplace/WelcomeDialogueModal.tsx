@@ -50,8 +50,7 @@ export const WelcomeDialogueModal: React.FC<WelcomeDialogueModalProps> = ({
   onSelectBrand,
   onSearchCatalog,
 }) => {
-  const [step, setStep] = useState<'market' | 'brand'>('market');
-  const [comingSoonNotice, setComingSoonNotice] = useState<'Food' | 'Medicine' | null>(null);
+  const [step, setStep] = useState<'fashion' | 'brand'>('fashion');
 
   // Pick once per app launch so the greeting only changes when closing & reopening the app
   const sessionGuestGreeting = useMemo(() => getNextAppOpenGreeting(), []);
@@ -60,8 +59,7 @@ export const WelcomeDialogueModal: React.FC<WelcomeDialogueModalProps> = ({
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setStep('market');
-        setComingSoonNotice(null);
+        setStep('fashion');
         onClose();
       }
     };
@@ -74,8 +72,7 @@ export const WelcomeDialogueModal: React.FC<WelcomeDialogueModalProps> = ({
   const greetingLine = customerFirstName ? `Hi ${customerFirstName},` : sessionGuestGreeting;
 
   const handleClose = () => {
-    setStep('market');
-    setComingSoonNotice(null);
+    setStep('fashion');
     onClose();
   };
 
@@ -109,7 +106,7 @@ export const WelcomeDialogueModal: React.FC<WelcomeDialogueModalProps> = ({
             {greetingLine}
           </p>
 
-          {step === 'market' ? (
+          {step === 'fashion' ? (
             <h2
               id="welcome-dialogue-title"
               className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#071B3A] leading-snug"
@@ -121,10 +118,7 @@ export const WelcomeDialogueModal: React.FC<WelcomeDialogueModalProps> = ({
             <div className="space-y-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  setStep('market');
-                  setComingSoonNotice(null);
-                }}
+                onClick={() => setStep('fashion')}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#002868] hover:underline py-1"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -141,21 +135,20 @@ export const WelcomeDialogueModal: React.FC<WelcomeDialogueModalProps> = ({
           )}
         </div>
 
-        {/* Step Options */}
-        {step === 'market' ? (
+        {/* Fashion-Only Step Options */}
+        {step === 'fashion' ? (
           <div className="mt-6 space-y-3">
             <button
               type="button"
-              onClick={() => {
-                setComingSoonNotice(null);
-                setStep('brand');
-              }}
+              onClick={() => setStep('brand')}
               className="w-full min-h-[58px] px-5 py-3.5 rounded-xl bg-[#002868] text-white flex items-center justify-between gap-4 hover:bg-[#071B3A] transition-colors text-left"
             >
               <div>
-                <span className="block font-display text-base font-bold">Clothing</span>
+                <span className="block font-display text-base font-bold">
+                  Clothing &amp; Local Brands
+                </span>
                 <span className="block text-xs text-white/80">
-                  Monrovia fashion, footwear, bags &amp; accessories
+                  Tailored menswear, womenswear, and Monrovia streetwear
                 </span>
               </div>
               <ArrowRight className="w-5 h-5 shrink-0" />
@@ -163,29 +156,36 @@ export const WelcomeDialogueModal: React.FC<WelcomeDialogueModalProps> = ({
 
             <button
               type="button"
-              onClick={() => setComingSoonNotice('Food')}
-              aria-disabled="true"
-              className="w-full min-h-[54px] px-5 py-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-slate-600 flex items-center justify-between gap-4 hover:border-slate-300 transition-colors text-left"
+              onClick={() => {
+                handleClose();
+                onSelectBrand('vendor-mamba-leather');
+              }}
+              className="w-full min-h-[56px] px-5 py-3 rounded-xl border border-[#E2E8F0] bg-white hover:border-[#002868] hover:bg-[#002868]/5 transition-colors flex items-center justify-between gap-4 text-left"
             >
-              <span className="font-display text-base font-bold text-[#071B3A]">Food</span>
-              <span className="text-xs font-mono font-medium text-[#BF0A30]">Coming soon</span>
+              <div>
+                <span className="block font-display text-base font-bold text-[#071B3A]">
+                  Footwear, Bags &amp; Accessories
+                </span>
+                <span className="block text-xs text-slate-500">
+                  Handcrafted leather loafers, canvas totes, belts &amp; eyewear
+                </span>
+              </div>
+              <ArrowRight className="w-4 h-4 text-[#002868] shrink-0" />
             </button>
 
             <button
               type="button"
-              onClick={() => setComingSoonNotice('Medicine')}
-              aria-disabled="true"
-              className="w-full min-h-[54px] px-5 py-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-slate-600 flex items-center justify-between gap-4 hover:border-slate-300 transition-colors text-left"
+              onClick={() => {
+                handleClose();
+                onSearchCatalog();
+              }}
+              className="w-full min-h-[54px] px-5 py-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#002868] hover:bg-white transition-colors flex items-center justify-between gap-4 text-left"
             >
-              <span className="font-display text-base font-bold text-[#071B3A]">Medicine</span>
-              <span className="text-xs font-mono font-medium text-[#BF0A30]">Coming soon</span>
+              <span className="font-display text-sm sm:text-base font-semibold text-[#071B3A]">
+                Browse &amp; search all Monrovia fashion
+              </span>
+              <Search className="w-4 h-4 text-[#002868] shrink-0" />
             </button>
-
-            {comingSoonNotice && (
-              <p role="status" className="text-xs text-slate-600 pt-1 leading-relaxed">
-                <strong className="text-[#071B3A]">{comingSoonNotice}</strong> is coming soon in a future expansion. KOLO is launching first with Monrovia Fashion.
-              </p>
-            )}
           </div>
         ) : (
           <div className="mt-6 space-y-2.5">

@@ -6,12 +6,18 @@ import {
   PAYMENT_PROVIDERS,
 } from '../../data/devCatalog';
 import { HydratedCartItem } from '../../hooks/useCart';
-import { CustomerProfile, PaymentMethodCode } from '../../types/marketplace';
+import {
+  CustomerProfile,
+  DeliveryAddress,
+  PaymentMethodCode,
+} from '../../types/marketplace';
 
 interface CheckoutViewProps {
   items: HydratedCartItem[];
   subtotalUsd: number;
   customer: CustomerProfile | null;
+  addresses?: DeliveryAddress[];
+  defaultAddress?: DeliveryAddress | null;
   onBackToShop: () => void;
 }
 
@@ -19,15 +25,34 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   items,
   subtotalUsd,
   customer,
+  addresses = [],
+  defaultAddress = null,
   onBackToShop,
 }) => {
-  const [fullName, setFullName] = useState(customer?.fullName ?? '');
-  const [phone, setPhone] = useState(customer?.phone ?? '');
-  const [community, setCommunity] = useState(customer?.community || MONROVIA_COMMUNITIES[0]);
-  const [deliveryAddress, setDeliveryAddress] = useState(customer?.deliveryAddress ?? '');
-  const [instructions, setInstructions] = useState('');
+  const initialSource = defaultAddress;
+  const [fullName, setFullName] = useState(
+    initialSource?.recipientName || customer?.fullName || ''
+  );
+  const [phone, setPhone] = useState(
+    initialSource?.phone || customer?.phone || ''
+  );
+  const [community, setCommunity] = useState(
+    initialSource?.cityOrCommunity || customer?.community || MONROVIA_COMMUNITIES[0]
+  );
+  const [deliveryAddress, setDeliveryAddress] = useState(
+    initialSource?.streetLandmark || customer?.deliveryAddress || ''
+  );
+  const [instructions, setInstructions] = useState(initialSource?.directions || '');
   const [selectedPayment, setSelectedPayment] = useState<PaymentMethodCode>('mobile_money_pending');
   const [previewSummaryShown, setPreviewSummaryShown] = useState(false);
+
+  const applySavedAddress = (addr: DeliveryAddress) => {
+    setFullName(addr.recipientName);
+    setPhone(addr.phone);
+    setCommunity(addr.cityOrCommunity);
+    setDeliveryAddress(addr.streetLandmark);
+    setInstructions(addr.directions ?? '');
+  };
 
   const groupedByVendor = Array.from(new Set(items.map((i) => i.vendorId))).map((vendorId) => ({
     vendor: DEV_VENDORS.find((v) => v.id === vendorId),
@@ -51,11 +76,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       </button>
 
       <div className="pb-6 border-b border-[#E2E8F0]">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#071B3A]">
-          Checkout Preview
+        <h1 className="font-editorial text-2xl sm:text-3xl font-bold text-[#071B3A]">
+          Checkout
         </h1>
         <p className="mt-1.5 text-sm text-slate-600">
-          Monrovia delivery details and order summary layout. Live order placement and payments connect in Phases 2 &amp; 5.
+          Enter your Monrovia delivery details and review your order summary before placing an order.
         </p>
       </div>
 
@@ -78,6 +103,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <h2 className="font-display text-lg font-semibold text-[#071B3A]">
                 1. Delivery Details (Monrovia)
               </h2>
+
+              {addresses.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-slate-500">Saved addresses:</span>
+                  {addresses.map((addr) => (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => applySavedAddress(addr)}
+                      className="min-h-[36px] px-3 py-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#002868] text-xs font-semibold text-[#071B3A] transition-colors"
+                    >
+                      {addr.label || addr.cityOrCommunity}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -122,7 +163,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     onChange={(e) => setCommunity(e.target.value)}
                     className="w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-[#E2E8F0] bg-white text-sm focus:outline-none focus:border-[#002868]"
                   >
-                    {MONROVIA_COMMUNITIES.map((area) => (
+                    {(MONROVIA_COMMUNITIES.includes(community)
+                      ? MONROVIA_COMMUNITIES
+                      : [community, ...MONROVIA_COMMUNITIES]
+                    ).map((area) => (
                       <option key={area} value={area}>
                         {area}
                       </option>
@@ -167,7 +211,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <h2 className="font-display text-lg font-semibold text-[#071B3A]">
                   2. Payment Method
                 </h2>
-                <span className="text-xs font-mono text-[#BF0A30]">Pending Integration</span>
+                <span className="text-xs font-sans font-semibold text-[#BF0A30]">Currently Unavailable</span>
               </div>
 
               <div className="space-y-3">
@@ -201,7 +245,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex items-start gap-2.5 text-xs text-slate-600">
                 <Lock className="w-4 h-4 text-[#002868] shrink-0 mt-0.5" />
                 <span>
-                  KOLO never collects or stores mobile money PINs or passwords. Payment providers will only go live after merchant agreements and server-side verification are configured in Phase 5.
+                  KOLO never collects or stores mobile money PINs or passwords. Online payment methods are not yet enabled for checkout.
                 </span>
               </div>
             </div>
@@ -210,7 +254,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               type="submit"
               className="w-full min-h-[48px] px-6 py-3 rounded-lg bg-[#002868] text-white text-sm font-semibold hover:bg-[#071B3A] transition-colors"
             >
-              Validate Checkout Summary (Phase 1 Preview)
+              Review Order Details
             </button>
 
             {previewSummaryShown && (
@@ -221,10 +265,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <AlertCircle className="w-5 h-5 text-[#BF0A30] shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-semibold">
-                    No live order or payment was executed.
+                    Online ordering is not yet enabled.
                   </p>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Your delivery details for <strong>{community}</strong> and USD subtotal (<strong>${subtotalUsd.toFixed(2)}</strong>) passed Phase 1 form validation. Real database order creation and payment confirmation will be wired in Phases 2 &amp; 5.
+                    No order or payment has been processed. Delivery details for <strong>{community}</strong> and your subtotal (<strong>${subtotalUsd.toFixed(2)}</strong>) have been validated.
                   </p>
                 </div>
               </div>
@@ -251,7 +295,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                           {item.variantLabel} × {item.quantity}
                         </p>
                       </div>
-                      <span className="font-mono tabular-nums font-medium text-[#071B3A] shrink-0">
+                      <span className="font-sans tabular-nums font-semibold text-[#071B3A] shrink-0">
                         ${item.lineSubtotalUsd.toFixed(2)}
                       </span>
                     </div>
@@ -263,15 +307,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <div className="pt-4 border-t border-[#E2E8F0] space-y-2 text-sm">
               <div className="flex items-center justify-between text-slate-600">
                 <span>Items Subtotal</span>
-                <span className="font-mono tabular-nums">${subtotalUsd.toFixed(2)}</span>
+                <span className="font-sans tabular-nums font-medium">${subtotalUsd.toFixed(2)}</span>
               </div>
               <div className="flex items-center justify-between text-slate-500 text-xs">
-                <span>Monrovia Delivery</span>
-                <span>Calculated upon Phase 5 activation</span>
+                <span>Delivery</span>
+                <span>Displayed before order confirmation</span>
               </div>
               <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between font-semibold text-[#071B3A]">
                 <span>Estimated Total (USD)</span>
-                <span className="font-mono tabular-nums text-lg">${subtotalUsd.toFixed(2)}</span>
+                <span className="font-sans tabular-nums text-lg">${subtotalUsd.toFixed(2)}</span>
               </div>
             </div>
           </aside>

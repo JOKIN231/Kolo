@@ -8,8 +8,7 @@ import {
 
 /**
  * Modular Market Registry
- * Only the Fashion market is active at launch in Monrovia.
- * Food and Medicine are future expansion possibilities marked Coming Soon.
+ * Fashion is the sole active launch market in Monrovia.
  */
 export const MARKETS: MarketConfig[] = [
   {
@@ -85,6 +84,7 @@ export interface HeroSlide {
   id: string;
   imageUrl: string;
   title: string;
+  shortLabel: string;
   subtitle: string;
   vendorId?: string;
 }
@@ -94,12 +94,14 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: 'slide-monrovia-capsule',
     imageUrl: '/src/assets/images/hero_monrovia_fashion_1797531267907.jpg',
     title: 'Monrovia Dry Season Edit',
+    shortLabel: 'Dry Season',
     subtitle: 'Tailored cotton-linen & structured silhouettes',
   },
   {
     id: 'slide-zig-customized',
     imageUrl: '/src/assets/images/hero_zig_customized_1797532157229.jpg',
     title: 'Zig Customized',
+    shortLabel: 'Zig Studio',
     subtitle: 'Bespoke Monrovia tailoring & breathable suiting',
     vendorId: 'vendor-zig-customized',
   },
@@ -107,6 +109,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: 'slide-big-drip',
     imageUrl: '/src/assets/images/hero_big_drip_streetwear_1797532155105.jpg',
     title: 'Big Drip',
+    shortLabel: 'Big Drip',
     subtitle: 'Heavyweight coastal streetwear & studio sets',
     vendorId: 'vendor-big-drip',
   },
@@ -114,6 +117,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: 'slide-too-easy',
     imageUrl: '/src/assets/images/hero_too_easy_womenswear_1797532156745.jpg',
     title: 'Too Easy',
+    shortLabel: 'Too Easy',
     subtitle: 'Architectural womenswear & everyday statement dresses',
     vendorId: 'vendor-too-easy',
   },
@@ -121,6 +125,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: 'slide-accessories',
     imageUrl: '/src/assets/images/hero_monrovia_accessories_1797532158202.jpg',
     title: 'Footwear, Bags & Accessories',
+    shortLabel: 'Footwear',
     subtitle: 'Small-batch calfskin loafers, canvas totes & eyewear',
     vendorId: 'vendor-mamba-leather',
   },
@@ -128,6 +133,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: 'slide-coastal-evening',
     imageUrl: '/src/assets/images/hero_coastal_evening_1797532155856.jpg',
     title: 'Coastal Evening Looks',
+    shortLabel: 'Evening',
     subtitle: 'Curated pieces from local Liberian designers',
   },
 ];
@@ -148,8 +154,8 @@ export const DEV_VENDORS: Vendor[] = [
     city: 'Monrovia',
     description:
       'Bespoke tailored menswear, custom cotton-linen shirting, and crisp resort trousers cut in Monrovia.',
-    publicPhone: '+231 77 000 0101 (Sample)',
-    publicEmail: 'zig-sample@kolo.lr',
+    publicPhone: '+231 77 000 0101',
+    publicEmail: 'atelier@zigcustomized.lr',
     openingHours: 'Mon–Sat · 9:00 AM – 6:00 PM',
     status: 'approved',
     featured: true,
@@ -166,8 +172,8 @@ export const DEV_VENDORS: Vendor[] = [
     city: 'Monrovia',
     description:
       'Modern Liberian streetwear studio known for 280gsm boxy cotton tees, overshirts, and relaxed unisex silhouettes.',
-    publicPhone: '+231 77 000 0102 (Sample)',
-    publicEmail: 'bigdrip-sample@kolo.lr',
+    publicPhone: '+231 77 000 0102',
+    publicEmail: 'studio@bigdrip.lr',
     openingHours: 'Mon–Sat · 10:00 AM – 7:00 PM',
     status: 'approved',
     featured: true,
@@ -184,8 +190,8 @@ export const DEV_VENDORS: Vendor[] = [
     city: 'Monrovia',
     description:
       'Effortless contemporary womenswear featuring crisp cotton poplin dresses, clean tailoring, and breathable daytime separates.',
-    publicPhone: '+231 77 000 0103 (Sample)',
-    publicEmail: 'tooeasy-sample@kolo.lr',
+    publicPhone: '+231 77 000 0103',
+    publicEmail: 'hello@tooeasy.lr',
     openingHours: 'Mon–Sat · 9:30 AM – 6:30 PM',
     status: 'approved',
     featured: true,
@@ -202,8 +208,8 @@ export const DEV_VENDORS: Vendor[] = [
     city: 'Monrovia',
     description:
       'Small-batch calfskin footwear, woven leather belts, eyewear, and structured canvas-and-leather carryalls.',
-    publicPhone: '+231 77 000 0104 (Sample)',
-    publicEmail: 'leather-sample@kolo.lr',
+    publicPhone: '+231 77 000 0104',
+    publicEmail: 'craft@mambaleather.lr',
     openingHours: 'Tue–Sat · 10:00 AM – 6:00 PM',
     status: 'approved',
     featured: true,
@@ -427,14 +433,14 @@ export const PAYMENT_PROVIDERS: PaymentProviderOption[] = [
   {
     code: 'mobile_money_pending',
     label: 'Mobile Money (Lonestar Cell MTN / Orange Money)',
-    subtitle: 'Pending merchant gateway integration — unavailable in Phase 1',
+    subtitle: 'Mobile Money payments are not yet enabled for checkout.',
     status: 'pending_configuration',
     supportsOnlineExecution: false,
   },
   {
     code: 'cash_on_delivery_pending',
     label: 'Cash on Delivery (Monrovia Zones)',
-    subtitle: 'Pending courier & order dispatch activation in Phase 5',
+    subtitle: 'Cash on Delivery is not yet enabled for checkout.',
     status: 'pending_configuration',
     supportsOnlineExecution: false,
   },
@@ -449,4 +455,22 @@ export const MONROVIA_COMMUNITIES = [
   'Old Road',
   'Brewerville',
   'Bushrod Island',
+];
+
+export const LIBERIAN_COUNTIES = [
+  'Montserrado',
+  'Margibi',
+  'Grand Bassa',
+  'Bong',
+  'Nimba',
+  'Lofa',
+  'Bomi',
+  'Grand Cape Mount',
+  'Grand Gedeh',
+  'Maryland',
+  'Sinoe',
+  'River Cess',
+  'Gbarpolu',
+  'Grand Kru',
+  'River Gee',
 ];

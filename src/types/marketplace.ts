@@ -102,9 +102,74 @@ export interface PaymentProviderOption {
 }
 
 export interface CustomerProfile {
-  firstName: string;
   fullName: string;
+  /** Derived or migrated from legacy data; not editable as a separate form field */
+  firstName?: string;
+  email: string;
   phone: string;
+  avatarUrl?: string;
+  createdAt: string;
+  /** Synced with default delivery address for backward compatibility */
   deliveryAddress: string;
   community: string;
+}
+
+export interface DeliveryAddress {
+  id: string;
+  label?: string;
+  recipientName: string;
+  phone: string;
+  county: string;
+  cityOrCommunity: string;
+  streetLandmark: string;
+  directions?: string;
+  isDefault: boolean;
+  updatedAt: string;
+}
+
+export interface CustomerPreferences {
+  orderUpdates: boolean;
+  smsDeliveryAlerts: boolean;
+  newArrivalsAndOffers: boolean;
+}
+
+export type OrderDeliveryStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
+
+export interface OrderLineItem {
+  productId: string;
+  productName: string;
+  vendorId: string;
+  vendorName: string;
+  variantLabel: string;
+  quantity: number;
+  unitPriceUsd: number;
+  lineTotalUsd: number;
+}
+
+export interface OrderTimelineStep {
+  step: 'Order Placed' | 'Confirmed' | 'Processing' | 'Dispatched' | 'Delivered';
+  completed: boolean;
+  timestamp?: string;
+  note?: string;
+}
+
+export interface CustomerOrder {
+  id: string;
+  referenceNumber: string;
+  createdAt: string;
+  items: OrderLineItem[];
+  subtotalUsd: number;
+  deliveryFeeUsd: number;
+  totalUsd: number;
+  paymentMethodLabel: string;
+  paymentStatus: 'pending' | 'paid' | 'failed' | 'unpaid';
+  deliveryStatus: OrderDeliveryStatus;
+  shippingAddress: DeliveryAddress;
+  timeline: OrderTimelineStep[];
 }

@@ -14,8 +14,8 @@ const ASSURANCE_ITEMS = [
   },
   {
     index: '02.',
-    title: 'Verified Studios',
-    detail: 'Manually reviewed boutiques before listing',
+    title: 'Local Studios',
+    detail: 'Monrovia ateliers, streetwear labels, and leatherworkers',
   },
   {
     index: '03.',
@@ -25,7 +25,7 @@ const ASSURANCE_ITEMS = [
   {
     index: '04.',
     title: 'Transparent USD Pricing',
-    detail: 'Clear pricing with no hidden checkout markups',
+    detail: 'Clear pricing across every studio storefront',
   },
 ];
 
@@ -33,19 +33,19 @@ const SPOTLIGHT_BRANDS = [
   {
     vendorId: 'vendor-zig-customized',
     title: 'Zig Customized',
-    subtitle: 'Bespoke Tailoring & Linen · Sinkor',
+    subtitle: 'Tailoring · Sinkor',
     imageUrl: HERO_SLIDES[1].imageUrl,
   },
   {
     vendorId: 'vendor-big-drip',
     title: 'Big Drip',
-    subtitle: 'Coastal Urban Streetwear · Congo Town',
+    subtitle: 'Streetwear · Congo Town',
     imageUrl: HERO_SLIDES[2].imageUrl,
   },
   {
     vendorId: 'vendor-too-easy',
     title: 'Too Easy',
-    subtitle: 'Architectural Womenswear · Broad Street',
+    subtitle: 'Womenswear · Broad Street',
     imageUrl: HERO_SLIDES[3].imageUrl,
   },
 ];
@@ -56,12 +56,14 @@ export const EditorialShowcase: React.FC<EditorialShowcaseProps> = ({ onSelectBr
       {/* 4-Column Architectural Assurance Bar */}
       <div className="border-b border-[#E2E8F0] bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
+          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-[#E2E8F0]">
             {ASSURANCE_ITEMS.map((item) => (
-              <div key={item.index} className="py-5 sm:px-5 first:sm:pl-0 last:sm:pr-0">
-                <p className="text-xs font-mono text-[#BF0A30] font-medium">{item.index}</p>
-                <p className="mt-1 font-display text-sm font-bold text-[#071B3A]">{item.title}</p>
-                <p className="mt-0.5 text-xs text-slate-500">{item.detail}</p>
+              <div key={item.index} className="py-4 px-3 sm:px-5 first:pl-0 last:pr-0">
+                <p className="text-xs font-sans tabular-nums text-[#BF0A30] font-semibold">
+                  {item.index}
+                </p>
+                <p className="mt-0.5 font-display text-sm font-bold text-[#071B3A]">{item.title}</p>
+                <p className="mt-0.5 text-xs text-slate-500 leading-snug">{item.detail}</p>
               </div>
             ))}
           </div>
@@ -69,8 +71,8 @@ export const EditorialShowcase: React.FC<EditorialShowcaseProps> = ({ onSelectBr
       </div>
 
       {/* Curated 3-House Editorial Triptych */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
           <div>
             <p className="text-xs font-semibold text-[#002868] tracking-wide">
               Featured Monrovia Houses
@@ -80,11 +82,11 @@ export const EditorialShowcase: React.FC<EditorialShowcaseProps> = ({ onSelectBr
             </h2>
           </div>
           <p className="text-sm text-slate-600 max-w-md">
-            Step directly into the ateliers defining contemporary Liberian style across tailoring, streetwear, and womenswear.
+            Step directly into the ateliers shaping contemporary Liberian style across tailoring, streetwear, and womenswear.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {SPOTLIGHT_BRANDS.map((spot) => (
             <button
               key={spot.vendorId}
@@ -103,7 +105,7 @@ export const EditorialShowcase: React.FC<EditorialShowcaseProps> = ({ onSelectBr
                 aria-hidden="true"
                 className="absolute inset-0 bg-gradient-to-t from-[#071B3A]/90 via-[#071B3A]/30 to-transparent"
               />
-              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 flex items-end justify-between gap-3 text-white">
+              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 flex items-end justify-between gap-3 text-white">
                 <div>
                   <h3 className="font-editorial text-xl sm:text-2xl font-bold leading-tight">
                     {spot.title}

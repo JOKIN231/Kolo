@@ -17,8 +17,8 @@ export const Footer: React.FC<FooterProps> = ({
 }) => {
   return (
     <footer className="bg-[#071B3A] text-white border-t border-white/15 pb-20 md:pb-0">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/15">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/15">
           {/* Brand Summary */}
           <div className="md:col-span-5 space-y-4">
             <button
@@ -54,26 +54,24 @@ export const Footer: React.FC<FooterProps> = ({
             </ul>
           </div>
 
-          {/* Monrovia Contact & Phase Info */}
+          {/* Monrovia Info */}
           <div className="md:col-span-3 space-y-3">
-            <h3 className="text-sm font-semibold text-white mb-4">Monrovia Operations</h3>
+            <h3 className="text-sm font-semibold text-white mb-4">Monrovia</h3>
             <p className="text-sm text-slate-300">Monrovia, Republic of Liberia</p>
-            <p className="text-sm text-slate-300">Active Launch Market: Fashion</p>
+            <p className="text-sm text-slate-300">Fashion Marketplace</p>
             <button
               type="button"
               onClick={onNavigateBrands}
               className="text-sm text-white underline underline-offset-4 hover:text-slate-200 transition-colors"
             >
-              Explore Featured Local Brands
+              Explore Local Boutiques
             </button>
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-slate-400">
+        <div className="pt-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-400">
           <p>© {new Date().getFullYear()} KOLO Liberia. All rights reserved.</p>
-          <p>
-            Phase 1 Frontend Foundation — Sample Monrovia fashion listings shown for layout &amp; workflow verification prior to database connection.
-          </p>
+          <p>Discover. Shop. Support Local.</p>
         </div>
       </div>
     </footer>

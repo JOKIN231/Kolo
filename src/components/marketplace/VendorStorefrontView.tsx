@@ -53,7 +53,7 @@ export const VendorStorefrontView: React.FC<VendorStorefrontViewProps> = ({
             </div>
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span className="font-medium text-[#002868]">Verified Fashion Partner</span>
+                <span className="font-medium text-[#002868]">Local Fashion Studio</span>
                 <span aria-hidden="true">·</span>
                 <span>{vendor.city}</span>
               </div>
@@ -89,38 +89,40 @@ export const VendorStorefrontView: React.FC<VendorStorefrontViewProps> = ({
       </section>
 
       {/* Store Categories */}
-      <div className="flex items-center gap-2 overflow-x-auto py-6 border-b border-[#E2E8F0]">
-        <button
-          type="button"
-          onClick={() => setActiveCategory('all')}
-          className={`min-h-[40px] px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
-            activeCategory === 'all'
-              ? 'bg-[#002868] text-white'
-              : 'bg-[#F8FAFC] text-slate-600 hover:text-[#071B3A]'
-          }`}
-        >
-          All Store Items
-        </button>
-        {vendorCategories.map((cat) => (
+      <div className="w-full overflow-x-auto py-5 border-b border-[#E2E8F0]">
+        <div className="flex items-center gap-2 w-max min-w-full">
           <button
-            key={cat.id}
             type="button"
-            onClick={() => setActiveCategory(cat.id)}
-            className={`min-h-[40px] px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
-              activeCategory === cat.id
+            onClick={() => setActiveCategory('all')}
+            className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
+              activeCategory === 'all'
                 ? 'bg-[#002868] text-white'
-                : 'bg-[#F8FAFC] text-slate-600 hover:text-[#071B3A]'
+                : 'bg-[#F8FAFC] text-slate-600 border border-[#E2E8F0] hover:text-[#071B3A]'
             }`}
           >
-            {cat.name}
+            All Store Items
           </button>
-        ))}
+          {vendorCategories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setActiveCategory(cat.id)}
+              className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
+                activeCategory === cat.id
+                  ? 'bg-[#002868] text-white'
+                  : 'bg-[#F8FAFC] text-slate-600 border border-[#E2E8F0] hover:text-[#071B3A]'
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Store Products */}
       <div className="mt-8">
         {vendorProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6">
             {vendorProducts.map((product) => (
               <ProductCard
                 key={product.id}

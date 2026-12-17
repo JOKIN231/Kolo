@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Compass } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { HERO_SLIDES } from '../../data/devCatalog';
 
 interface HeroSectionProps {
   customerFirstName?: string;
   onSelectBrand: (vendorId: string) => void;
-  onBrowseAll: () => void;
+  onShopNow: () => void;
   onBrandsClick: () => void;
   onOpenGuide: () => void;
 }
@@ -13,7 +13,7 @@ interface HeroSectionProps {
 export const HeroSection: React.FC<HeroSectionProps> = ({
   customerFirstName,
   onSelectBrand,
-  onBrowseAll,
+  onShopNow,
   onBrandsClick,
   onOpenGuide,
 }) => {
@@ -48,14 +48,20 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
   };
 
+  const secondaryButtonLabel = currentSlide.vendorId
+    ? currentSlide.id === 'slide-accessories'
+      ? 'Shop Footwear & Bags'
+      : `Shop ${currentSlide.title}`
+    : 'Explore Local Brands';
+
   return (
     <section
       className="relative w-full overflow-hidden bg-[#071B3A] border-b border-[#071B3A]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      {/* Full-Bleed Rotating Lookbook Canvas */}
-      <div className="relative min-h-[540px] sm:min-h-[600px] lg:min-h-[660px] flex flex-col justify-between">
+      {/* Sized so mobile screens keep hero CTAs & chapter strip cleanly visible above bottom nav */}
+      <div className="relative min-h-[450px] sm:min-h-[500px] lg:min-h-[560px] flex flex-col justify-between">
         {/* Background Slides */}
         <div className="absolute inset-0 z-0">
           {HERO_SLIDES.map((slide, idx) => {
@@ -88,7 +94,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             );
           })}
 
-          {/* Multi-layered editorial contrast scrims for legible luxury typography */}
           <div
             aria-hidden="true"
             className="absolute inset-0 z-20 bg-gradient-to-r from-[#071B3A]/90 via-[#071B3A]/55 to-[#071B3A]/20"
@@ -100,18 +105,18 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </div>
 
         {/* Top Slide Controls & Editorial Eyebrow */}
-        <div className="relative z-30 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 text-xs sm:text-sm font-medium text-white/90 tracking-wide">
-            <span className="inline-block w-6 h-[2px] bg-[#BF0A30]" aria-hidden="true" />
-            <span>{greeting}</span>
+        <div className="relative z-30 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-white/90 tracking-wide">
+            <span className="inline-block w-5 h-[2px] bg-[#BF0A30]" aria-hidden="true" />
+            <span className="truncate">{greeting}</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={goPrevSlide}
               aria-label="Previous lookbook photo"
-              className="w-11 h-11 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white hover:bg-white hover:text-[#071B3A] flex items-center justify-center transition-colors"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white hover:bg-white hover:text-[#071B3A] flex items-center justify-center transition-colors"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -119,22 +124,22 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               type="button"
               onClick={goNextSlide}
               aria-label="Next lookbook photo"
-              className="w-11 h-11 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white hover:bg-white hover:text-[#071B3A] flex items-center justify-center transition-colors"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white hover:bg-white hover:text-[#071B3A] flex items-center justify-center transition-colors"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* Center-Left Hero Focal Copy & CTAs */}
-        <div className="relative z-30 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-          <div className="max-w-2xl space-y-5">
-            <p className="text-xs sm:text-sm font-medium text-white/85 tracking-wide">
+        {/* Center-Left Hero Focal Copy & CTA Arrangement */}
+        <div className="relative z-30 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-9">
+          <div className="max-w-2xl space-y-3.5 sm:space-y-4">
+            <p className="text-xs sm:text-sm font-medium text-white/85 tracking-wide tabular-nums">
               {currentSlide.title} · Look {slideIndex + 1} of {HERO_SLIDES.length}
             </p>
 
             <h1
-              className="font-editorial text-4xl sm:text-5xl lg:text-[3.75rem] font-bold text-white leading-[1.06] tracking-tight"
+              className="font-editorial text-3xl sm:text-5xl lg:text-[3.5rem] font-bold text-white leading-[1.08] tracking-tight"
               style={{ textWrap: 'balance' }}
             >
               Tailored in Monrovia.{' '}
@@ -143,52 +148,49 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </span>
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl">
-              {currentSlide.subtitle}. Discover curated clothing, handcrafted leather footwear, bags, and accessories from verified Liberian fashion houses.
+            <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl">
+              {currentSlide.subtitle}. Discover clothing, handcrafted footwear, bags, and accessories from local Liberian fashion studios.
             </p>
 
-            <div className="pt-3 flex flex-wrap items-center gap-3.5">
-              <button
-                type="button"
-                onClick={onBrowseAll}
-                className="min-h-[48px] px-6 py-3 rounded-lg bg-[#BF0A30] text-white text-sm font-semibold inline-flex items-center gap-2.5 hover:bg-[#9E0827] transition-colors shadow-lg shadow-black/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                <span>Explore Collection</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              {currentSlide.vendorId ? (
+            <div className="pt-1.5 space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
-                  onClick={() => onSelectBrand(currentSlide.vendorId!)}
-                  className="min-h-[48px] px-5 py-3 rounded-lg bg-white text-[#071B3A] text-sm font-semibold hover:bg-slate-100 transition-colors"
+                  onClick={onShopNow}
+                  className="min-h-[44px] sm:min-h-[46px] px-5 sm:px-6 py-2.5 rounded-lg bg-[#BF0A30] text-white text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#9E0827] transition-colors shadow-lg shadow-black/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  Shop {currentSlide.title}
+                  <span>Shop Now</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
-              ) : (
+
                 <button
                   type="button"
-                  onClick={onBrandsClick}
-                  className="min-h-[48px] px-5 py-3 rounded-lg bg-white text-[#071B3A] text-sm font-semibold hover:bg-slate-100 transition-colors"
+                  onClick={() =>
+                    currentSlide.vendorId
+                      ? onSelectBrand(currentSlide.vendorId)
+                      : onBrandsClick()
+                  }
+                  className="min-h-[44px] sm:min-h-[46px] px-4 sm:px-5 py-2.5 rounded-lg bg-white text-[#071B3A] text-sm font-semibold hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  Explore Local Brands
+                  {secondaryButtonLabel}
                 </button>
-              )}
+              </div>
 
-              <button
-                type="button"
-                onClick={onOpenGuide}
-                className="min-h-[48px] px-4 py-3 rounded-lg border border-white/30 bg-white/10 backdrop-blur-sm text-white text-sm font-medium inline-flex items-center gap-2 hover:bg-white/20 transition-colors"
-              >
-                <Compass className="w-4 h-4" />
-                <span>Shopping Guide</span>
-              </button>
+              <div>
+                <button
+                  type="button"
+                  onClick={onOpenGuide}
+                  className="inline-flex items-center py-1.5 text-xs sm:text-sm font-medium text-white/90 hover:text-white underline underline-offset-4 decoration-white/60 hover:decoration-white transition-colors focus-visible:outline-2 focus-visible:outline-white rounded"
+                >
+                  Shopping Guide
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Bottom Interactive 6-Chapter Lookbook Selector Strip */}
-        <div className="relative z-30 border-t border-white/15 bg-[#071B3A]/65 backdrop-blur-md">
+        <div className="relative z-30 border-t border-white/15 bg-[#071B3A]/75 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div
               className="grid grid-cols-3 sm:grid-cols-6 divide-x divide-white/10"
@@ -204,7 +206,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setSlideIndex(idx)}
-                    className={`group relative py-3.5 px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-white ${
+                    className={`group relative min-h-[48px] py-2 sm:py-2.5 px-2 sm:px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-white ${
                       isActive
                         ? 'bg-white/10 text-white'
                         : 'text-white/65 hover:text-white hover:bg-white/5'
@@ -216,11 +218,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                         isActive ? 'bg-[#BF0A30]' : 'bg-transparent'
                       }`}
                     />
-                    <span className="block font-mono text-[10px] tracking-wider opacity-75">
+                    <span className="block font-sans tabular-nums text-[10px] font-medium opacity-75">
                       0{idx + 1}
                     </span>
-                    <span className="block text-xs font-semibold truncate mt-0.5">
-                      {slide.title}
+                    <span className="block text-[11px] sm:text-xs font-semibold whitespace-nowrap mt-0.5">
+                      {slide.shortLabel}
                     </span>
                   </button>
                 );
