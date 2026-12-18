@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   LayoutDashboard,
-  Lock,
   MapPin,
   Package,
   Settings,
@@ -16,7 +15,6 @@ import {
   DeliveryAddress,
 } from '../../types/marketplace';
 import { AccountOverview, AccountSubRoute, getInitials } from './AccountOverview';
-import { AuthViews } from './AuthViews';
 import { PersonalInfoSection } from './PersonalInfoSection';
 import { AddressesSection } from './AddressesSection';
 import { OrdersSection } from './OrdersSection';
@@ -40,6 +38,7 @@ interface AccountPageProps {
   onSetDefaultAddress: (id: string) => void;
   onUpdatePreferences: (next: Partial<CustomerPreferences>) => void;
   onSignOut: () => void;
+  onDeleteAccount: () => void;
 }
 
 const NAV_ITEMS: { id: AccountSubRoute; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -48,7 +47,6 @@ const NAV_ITEMS: { id: AccountSubRoute; label: string; icon: React.ComponentType
   { id: 'addresses', label: 'My Addresses', icon: MapPin },
   { id: 'profile', label: 'Personal Info', icon: UserCheck },
   { id: 'settings', label: 'Settings', icon: Settings },
-  { id: 'auth', label: 'Sign In / Register', icon: Lock },
 ];
 
 export const AccountPage: React.FC<AccountPageProps> = ({
@@ -69,6 +67,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   onSetDefaultAddress,
   onUpdatePreferences,
   onSignOut,
+  onDeleteAccount,
 }) => {
   const [orderStatusFilter, setOrderStatusFilter] = useState('all');
 
@@ -179,6 +178,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               defaultAddress={defaultAddress}
               orders={orders}
               onNavigateTab={handleOverviewNav}
+              onSignOut={onSignOut}
             />
           )}
 
@@ -214,10 +214,9 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               preferences={preferences}
               onUpdatePreferences={onUpdatePreferences}
               onSignOut={onSignOut}
+              onDeleteAccount={onDeleteAccount}
             />
           )}
-
-          {activeTab === 'auth' && <AuthViews onNavigateTab={onNavigateTab} />}
         </section>
       </div>
     </div>

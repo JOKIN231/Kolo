@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MONROVIA_COMMUNITIES } from '../data/devCatalog';
+import {
+  AuthenticatedUser,
+  AuthStatus,
+  demoAuthAdapter,
+  RegisterCredentials,
+  SignInCredentials,
+} from '../services/authAdapter';
 import {
   CustomerOrder,
   CustomerPreferences,
@@ -7,15 +14,23 @@ import {
   DeliveryAddress,
 } from '../types/marketplace';
 
-const SESSION_STORAGE_KEY = 'kolo_phase1_customer_v1';
-const ADDRESSES_STORAGE_KEY = 'kolo_customer_addresses_v1';
-const PREFERENCES_STORAGE_KEY = 'kolo_customer_prefs_v1';
-
 const DEFAULT_PREFERENCES: CustomerPreferences = {
   orderUpdates: true,
   smsDeliveryAlerts: true,
   newArrivalsAndOffers: false,
 };
+
+function getProfileKey(userId: string) {
+  return `kolo_account_profile_v2_${userId}`;
+}
+
+function getAddressesKey(userId: string) {
+  return `kolo_account_addresses_v2_${userId}`;
+}
+
+function getPreferencesKey(userId: string) {
+  return `kolo_account_prefs_v2_${userId}`;
+}
 
 export function deriveFirstName(fullName?: string, legacyFirstName?: string): string | undefined {
   const cleanFull = fullName?.trim();
@@ -26,77 +41,83 @@ export function deriveFirstName(fullName?: string, legacyFirstName?: string): st
   return cleanLegacy || undefined;
 }
 
-function normalizeCustomerRecord(rawObj: unknown): CustomerProfile | null {
-  if (!rawObj || typeof rawObj !== 'object') return null;
-  const obj = rawObj as Record<string, unknown>;
-  const legacyFirst = typeof obj.firstName === 'string' ? obj.firstName.trim() : '';
-  const storedFull = typeof obj.fullName === 'string' ? obj.fullName.trim() : '';
-  const resolvedFull = storedFull || legacyFirst;
-  if (!resolvedFull) return null;
-
-  return {
-    fullName: resolvedFull,
-    firstName: deriveFirstName(resolvedFull, legacyFirst),
-    email: typeof obj.email === 'string' ? obj.email.trim() : '',
-    phone: typeof obj.phone === 'string' ? obj.phone.trim() : '',
-    avatarUrl: typeof obj.avatarUrl === 'string' && obj.avatarUrl ? obj.avatarUrl : undefined,
-    createdAt:
-      typeof obj.createdAt === 'string' && obj.createdAt
-        ? obj.createdAt
-        : new Date().toISOString(),
-    community:
-      typeof obj.community === 'string' && obj.community.trim()
-        ? obj.community.trim()
-        : MONROVIA_COMMUNITIES[0],
-    deliveryAddress:
-      typeof obj.deliveryAddress === 'string' ? obj.deliveryAddress.trim() : '',
-  };
-}
-
-function loadInitialAddresses(initialProfile: CustomerProfile | null): DeliveryAddress[] {
+function loadProfileForUser(user: AuthenticatedUser): CustomerProfile {
   try {
-    const raw = localStorage.getItem(ADDRESSES_STORAGE_KEY);
+    const raw = localStorage.getItem(getProfileKey(user.id));
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.filter(
-          (item): item is DeliveryAddress =>
-            !!item &&
-            typeof item === 'object' &&
-            typeof item.id === 'string' &&
-            typeof item.recipientName === 'string' &&
-            typeof item.streetLandmark === 'string'
-        );
+      if (parsed && typeof parsed === 'object') {
+        const fullName =
+          typeof parsed.fullName === 'string' && parsed.fullName.trim()
+            ? parsed.fullName.trim()
+            : user.fullName;
+        return {
+          fullName,
+          firstName: deriveFirstName(fullName),
+          email:
+            typeof parsed.email === 'string' && parsed.email.trim()
+              ? parsed.email.trim()
+              : user.email,
+          phone:
+            typeof parsed.phone === 'string' && parsed.phone.trim()
+              ? parsed.phone.trim()
+              : user.phone,
+          avatarUrl:
+            typeof parsed.avatarUrl === 'string' && parsed.avatarUrl
+              ? parsed.avatarUrl
+              : undefined,
+          createdAt:
+            typeof parsed.createdAt === 'string' && parsed.createdAt
+              ? parsed.createdAt
+              : user.createdAt,
+          community:
+            typeof parsed.community === 'string' && parsed.community.trim()
+              ? parsed.community.trim()
+              : MONROVIA_COMMUNITIES[0],
+          deliveryAddress:
+            typeof parsed.deliveryAddress === 'string'
+              ? parsed.deliveryAddress.trim()
+              : '',
+        };
       }
     }
   } catch {
-    // Fall back to legacy profile migration below
+    // Fall back to authenticated user metadata
   }
 
-  // Migrate legacy single-address fields from kologuest/profile storage cleanly
-  if (initialProfile && (initialProfile.deliveryAddress || initialProfile.community)) {
-    return [
-      {
-        id: 'addr-default-migrated',
-        label: 'Primary Monrovia Address',
-        recipientName: initialProfile.fullName,
-        phone: initialProfile.phone || '+231 ',
-        county: 'Montserrado',
-        cityOrCommunity: initialProfile.community || MONROVIA_COMMUNITIES[0],
-        streetLandmark: initialProfile.deliveryAddress || 'Street / landmark to be added',
-        directions: '',
-        isDefault: true,
-        updatedAt: initialProfile.createdAt,
-      },
-    ];
-  }
-
-  return [];
+  return {
+    fullName: user.fullName,
+    firstName: deriveFirstName(user.fullName),
+    email: user.email,
+    phone: user.phone,
+    createdAt: user.createdAt,
+    community: MONROVIA_COMMUNITIES[0],
+    deliveryAddress: '',
+  };
 }
 
-function loadInitialPreferences(): CustomerPreferences {
+function loadAddressesForUser(userId: string): DeliveryAddress[] {
   try {
-    const raw = localStorage.getItem(PREFERENCES_STORAGE_KEY);
+    const raw = localStorage.getItem(getAddressesKey(userId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is DeliveryAddress =>
+        !!item &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        typeof item.recipientName === 'string' &&
+        typeof item.streetLandmark === 'string'
+    );
+  } catch {
+    return [];
+  }
+}
+
+function loadPreferencesForUser(userId: string): CustomerPreferences {
+  try {
+    const raw = localStorage.getItem(getPreferencesKey(userId));
     if (!raw) return DEFAULT_PREFERENCES;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return DEFAULT_PREFERENCES;
@@ -141,68 +162,128 @@ export interface UpsertAddressInput {
 }
 
 /**
- * Device-local customer profile, delivery addresses, preferences, and synced-ready orders state.
- * Never fabricates login tokens, fake orders, or stores passwords.
+ * Centralized customer authentication & account state.
+ * Strictly separates Guest (`authStatus === 'guest'`) from Authenticated (`authStatus === 'authenticated'`).
+ * Account-scoped data (profile, addresses, preferences, orders) is only loaded/writable when authenticated.
  */
 export function useCustomerSession() {
-  const [customer, setCustomer] = useState<CustomerProfile | null>(() => {
-    try {
-      const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-      if (!raw) return null;
-      return normalizeCustomerRecord(JSON.parse(raw));
-    } catch {
-      return null;
-    }
-  });
-
-  const [addresses, setAddresses] = useState<DeliveryAddress[]>(() =>
-    loadInitialAddresses(customer)
+  const [authUser, setAuthUser] = useState<AuthenticatedUser | null>(() =>
+    demoAuthAdapter.getCurrentUser()
   );
 
-  const [preferences, setPreferences] = useState<CustomerPreferences>(loadInitialPreferences);
+  const authStatus: AuthStatus = authUser ? 'authenticated' : 'guest';
+  const isAuthenticated = authStatus === 'authenticated';
+
+  const [customer, setCustomer] = useState<CustomerProfile | null>(() =>
+    authUser ? loadProfileForUser(authUser) : null
+  );
+
+  const [addresses, setAddresses] = useState<DeliveryAddress[]>(() =>
+    authUser ? loadAddressesForUser(authUser.id) : []
+  );
+
+  const [preferences, setPreferences] = useState<CustomerPreferences>(() =>
+    authUser ? loadPreferencesForUser(authUser.id) : DEFAULT_PREFERENCES
+  );
 
   // Orders are strictly empty until Supabase & payment checkout are enabled
   const [orders] = useState<CustomerOrder[]>([]);
 
+  // Synchronize account-scoped data whenever authenticated user changes
   useEffect(() => {
+    if (!authUser) {
+      setCustomer(null);
+      setAddresses([]);
+      setPreferences(DEFAULT_PREFERENCES);
+      return;
+    }
+
+    const loadedProfile = loadProfileForUser(authUser);
+    const loadedAddresses = loadAddressesForUser(authUser.id);
+    const loadedPrefs = loadPreferencesForUser(authUser.id);
+
+    setCustomer(loadedProfile);
+    setAddresses(loadedAddresses);
+    setPreferences(loadedPrefs);
+  }, [authUser]);
+
+  // Persist authenticated profile edits (strictly gated on authUser)
+  useEffect(() => {
+    if (!authUser || !customer) return;
     try {
-      if (customer) {
-        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(customer));
-      } else {
-        localStorage.removeItem(SESSION_STORAGE_KEY);
-      }
+      localStorage.setItem(getProfileKey(authUser.id), JSON.stringify(customer));
     } catch {
       // Ignore storage errors
     }
-  }, [customer]);
+  }, [authUser, customer]);
 
   useEffect(() => {
+    if (!authUser) return;
     try {
-      localStorage.setItem(ADDRESSES_STORAGE_KEY, JSON.stringify(addresses));
+      localStorage.setItem(getAddressesKey(authUser.id), JSON.stringify(addresses));
     } catch {
       // Ignore storage errors
     }
-  }, [addresses]);
+  }, [authUser, addresses]);
 
   useEffect(() => {
+    if (!authUser) return;
     try {
-      localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(preferences));
+      localStorage.setItem(getPreferencesKey(authUser.id), JSON.stringify(preferences));
     } catch {
       // Ignore storage errors
     }
-  }, [preferences]);
+  }, [authUser, preferences]);
 
   const defaultAddress = useMemo(
-    () => addresses.find((a) => a.isDefault) ?? addresses[0] ?? null,
-    [addresses]
+    () => (isAuthenticated ? addresses.find((a) => a.isDefault) ?? addresses[0] ?? null : null),
+    [addresses, isAuthenticated]
   );
 
   const displayFirstName = useMemo(
-    () => deriveFirstName(customer?.fullName, customer?.firstName),
-    [customer]
+    () => (isAuthenticated ? deriveFirstName(customer?.fullName, customer?.firstName) : undefined),
+    [customer, isAuthenticated]
   );
 
+  const signInWithCredentials = useCallback(async (credentials: SignInCredentials) => {
+    const result = await demoAuthAdapter.signIn(credentials);
+    if (result.ok && result.user) {
+      setAuthUser(result.user);
+    }
+    return result;
+  }, []);
+
+  const registerWithCredentials = useCallback(async (credentials: RegisterCredentials) => {
+    const result = await demoAuthAdapter.register(credentials);
+    if (result.ok && result.user) {
+      setAuthUser(result.user);
+    }
+    return result;
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await demoAuthAdapter.signOut();
+    setAuthUser(null);
+  }, []);
+
+  const deleteAccountPrototypeData = useCallback(async () => {
+    const targetId = authUser?.id;
+    await demoAuthAdapter.signOut();
+    setAuthUser(null);
+    if (targetId) {
+      try {
+        localStorage.removeItem(getProfileKey(targetId));
+        localStorage.removeItem(getAddressesKey(targetId));
+        localStorage.removeItem(getPreferencesKey(targetId));
+        localStorage.removeItem(`kolo_account_cart_v1_${targetId}`);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [authUser]);
+
   const saveProfileDetails = (input: SaveProfileInput) => {
+    if (!authUser) return;
     const cleanFullName = input.fullName.trim();
     if (!cleanFullName) return;
 
@@ -217,12 +298,11 @@ export function useCustomerSession() {
       email: input.email.trim(),
       phone: cleanPhone,
       avatarUrl: input.avatarUrl,
-      createdAt: prev?.createdAt ?? now,
+      createdAt: prev?.createdAt ?? authUser.createdAt ?? now,
       community: cleanCommunity,
       deliveryAddress: cleanStreet,
     }));
 
-    // Keep default delivery address synchronized when street or area is provided
     if (cleanStreet || cleanCommunity) {
       setAddresses((prev) => {
         const existingDefault = prev.find((a) => a.isDefault) ?? prev[0];
@@ -259,6 +339,7 @@ export function useCustomerSession() {
   };
 
   const upsertAddress = (input: UpsertAddressInput) => {
+    if (!authUser) return;
     const now = new Date().toISOString();
     const cleanId = input.id ?? `addr-${Date.now()}`;
 
@@ -266,7 +347,7 @@ export function useCustomerSession() {
       const shouldBeDefault = input.isDefault || prev.length === 0;
       const exists = prev.some((a) => a.id === cleanId);
 
-      const updatedList = exists
+      return exists
         ? prev.map((a) =>
             a.id === cleanId
               ? {
@@ -300,8 +381,6 @@ export function useCustomerSession() {
               updatedAt: now,
             },
           ];
-
-      return updatedList;
     });
 
     if (input.isDefault) {
@@ -318,6 +397,7 @@ export function useCustomerSession() {
   };
 
   const deleteAddress = (id: string) => {
+    if (!authUser) return;
     setAddresses((prev) => {
       const remaining = prev.filter((a) => a.id !== id);
       if (remaining.length > 0 && !remaining.some((a) => a.isDefault)) {
@@ -328,6 +408,7 @@ export function useCustomerSession() {
   };
 
   const setDefaultAddress = (id: string) => {
+    if (!authUser) return;
     setAddresses((prev) => {
       const target = prev.find((a) => a.id === id);
       if (target) {
@@ -346,35 +427,29 @@ export function useCustomerSession() {
   };
 
   const updatePreferences = (next: Partial<CustomerPreferences>) => {
+    if (!authUser) return;
     setPreferences((prev) => ({ ...prev, ...next }));
   };
 
-  const clearDeviceSession = () => {
-    setCustomer(null);
-    setAddresses([]);
-    setPreferences(DEFAULT_PREFERENCES);
-    try {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-      localStorage.removeItem(ADDRESSES_STORAGE_KEY);
-      localStorage.removeItem(PREFERENCES_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
   return {
+    authStatus,
+    authUser,
+    isAuthenticated,
+    authProvider: demoAuthAdapter.providerName,
     customer,
     displayFirstName,
-    hasSavedProfile: !!customer,
     addresses,
     defaultAddress,
     preferences,
     orders,
+    signInWithCredentials,
+    registerWithCredentials,
+    signOut,
+    deleteAccountPrototypeData,
     saveProfileDetails,
     upsertAddress,
     deleteAddress,
     setDefaultAddress,
     updatePreferences,
-    clearDeviceSession,
   };
 }

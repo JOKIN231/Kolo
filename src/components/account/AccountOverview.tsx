@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   ArrowRight,
-  Lock,
+  LogOut,
   MapPin,
   Package,
   Settings,
@@ -18,8 +18,7 @@ export type AccountSubRoute =
   | 'orders'
   | 'addresses'
   | 'profile'
-  | 'settings'
-  | 'auth';
+  | 'settings';
 
 interface AccountOverviewProps {
   customer: CustomerProfile | null;
@@ -28,6 +27,7 @@ interface AccountOverviewProps {
   defaultAddress: DeliveryAddress | null;
   orders: CustomerOrder[];
   onNavigateTab: (tab: AccountSubRoute, orderStatusFilter?: string) => void;
+  onSignOut: () => void;
 }
 
 export function getInitials(fullName?: string): string {
@@ -44,9 +44,12 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
   defaultAddress,
   orders,
   onNavigateTab,
+  onSignOut,
 }) => {
   const counts = {
-    pending: orders.filter((o) => o.deliveryStatus === 'pending' || o.deliveryStatus === 'confirmed').length,
+    pending: orders.filter(
+      (o) => o.deliveryStatus === 'pending' || o.deliveryStatus === 'confirmed'
+    ).length,
     processing: orders.filter((o) => o.deliveryStatus === 'processing').length,
     shipped: orders.filter((o) => o.deliveryStatus === 'shipped').length,
     delivered: orders.filter((o) => o.deliveryStatus === 'delivered').length,
@@ -54,7 +57,7 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* Greeting & Sign-In Prompt */}
+      {/* Authenticated Customer Welcome Card */}
       <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="flex items-center gap-4">
           {customer?.avatarUrl ? (
@@ -70,27 +73,25 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
           )}
 
           <div>
-            <p className="text-xs font-semibold text-[#002868]">
-              {customer ? 'Device Profile Active' : 'Guest Session'}
-            </p>
+            <p className="text-xs font-semibold text-[#002868]">Signed In Customer</p>
             <h2 className="mt-0.5 font-display text-xl sm:text-2xl font-bold text-[#071B3A]">
               {displayFirstName ? `Welcome back, ${displayFirstName}` : 'Welcome to KOLO'}
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-slate-600">
-              {customer?.fullName
-                ? `${customer.fullName}${customer.phone ? ` · ${customer.phone}` : ''}`
-                : 'Sign in or save your Monrovia profile and delivery addresses on this device.'}
+              {customer?.fullName}
+              {customer?.email ? ` · ${customer.email}` : ''}
+              {customer?.phone ? ` · ${customer.phone}` : ''}
             </p>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={() => onNavigateTab('auth')}
-          className="min-h-[44px] px-4 py-2.5 rounded-lg bg-[#002868] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#071B3A] transition-colors shrink-0"
+          onClick={onSignOut}
+          className="min-h-[44px] px-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-[#071B3A] text-sm font-semibold inline-flex items-center justify-center gap-2 hover:border-[#002868] transition-colors shrink-0"
         >
-          <Lock className="w-4 h-4" />
-          <span>{customer ? 'Account Sign In' : 'Sign In / Create Account'}</span>
+          <LogOut className="w-4 h-4 text-[#002868]" />
+          <span>Sign Out</span>
         </button>
       </div>
 
@@ -152,7 +153,7 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
                 <p className="font-display text-base font-bold text-[#071B3A]">My Orders</p>
                 <p className="mt-1 text-xs text-slate-600 leading-relaxed">
                   {orders.length === 0
-                    ? 'No orders placed yet. Track future Monrovia deliveries here.'
+                    ? 'No orders placed yet. Track your Monrovia deliveries here.'
                     : `${orders.length} order${orders.length === 1 ? '' : 's'} recorded`}
                 </p>
               </div>
@@ -195,7 +196,7 @@ export const AccountOverview: React.FC<AccountOverviewProps> = ({
                 <p className="mt-1 text-xs text-slate-600 leading-relaxed">
                   {customer?.fullName
                     ? `${customer.fullName}${customer.email ? ` · ${customer.email}` : ''}`
-                    : 'Add your full name, +231 phone, and Monrovia area'}
+                    : 'Update your full name, +231 phone, and Monrovia area'}
                 </p>
               </div>
             </div>

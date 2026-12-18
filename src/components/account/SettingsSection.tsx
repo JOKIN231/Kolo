@@ -7,6 +7,7 @@ interface SettingsSectionProps {
   preferences: CustomerPreferences;
   onUpdatePreferences: (next: Partial<CustomerPreferences>) => void;
   onSignOut: () => void;
+  onDeleteAccount?: () => void;
 }
 
 export const SettingsSection: React.FC<SettingsSectionProps> = ({
@@ -14,6 +15,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
   preferences,
   onUpdatePreferences,
   onSignOut,
+  onDeleteAccount,
 }) => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -24,7 +26,6 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const [confirmDeleteStep, setConfirmDeleteStep] = useState(false);
-  const [deletionMessage, setDeletionMessage] = useState<string | null>(null);
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,16 +49,17 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
     setNewPassword('');
     setConfirmNewPassword('');
     setPasswordMessage(
-      'Password changes will activate once KOLO authentication is connected. No password was altered or saved locally.'
+      'Password updates require a verified security session from our authentication service. No password was altered.'
     );
   };
 
   const handleConfirmDeletion = () => {
-    onSignOut();
     setConfirmDeleteStep(false);
-    setDeletionMessage(
-      'Your device-local profile and saved delivery addresses have been cleared. Cloud account deletion requests will sync automatically once backend authentication is enabled.'
-    );
+    if (onDeleteAccount) {
+      onDeleteAccount();
+    } else {
+      onSignOut();
+    }
   };
 
   return (
@@ -241,12 +243,6 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           </div>
         </div>
 
-        {deletionMessage && (
-          <div role="status" className="p-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-xs text-[#071B3A]">
-            {deletionMessage}
-          </div>
-        )}
-
         <div className="flex flex-wrap items-center gap-3">
           {customer && (
             <button
@@ -255,7 +251,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
               className="min-h-[44px] px-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-sm font-semibold text-[#071B3A] hover:border-[#002868] inline-flex items-center gap-2 transition-colors"
             >
               <LogOut className="w-4 h-4 text-[#002868]" />
-              <span>Sign Out (Switch to Guest)</span>
+              <span>Sign Out</span>
             </button>
           )}
 

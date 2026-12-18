@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { DEV_PRODUCTS, DEV_VENDORS } from './data/devCatalog';
 import { useCart } from './hooks/useCart';
@@ -18,8 +18,13 @@ import { CartDrawer } from './components/cart/CartDrawer';
 import { CheckoutView } from './components/cart/CheckoutView';
 import { AccountPage } from './components/account/AccountPage';
 import { AccountSubRoute } from './components/account/AccountOverview';
+import { AuthViews } from './components/account/AuthViews';
+import { AuthGateModal } from './components/auth/AuthGateModal';
+import { AccountSuggestionModal } from './components/auth/AccountSuggestionModal';
 import { WelcomeDialogueModal } from './components/marketplace/WelcomeDialogueModal';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
+
+const SUGGESTION_DISMISSED_KEY = 'kolo_account_suggestion_dismissed_v1';
 
 type ViewState =
   | { type: 'home' }
@@ -28,18 +33,33 @@ type ViewState =
   | { type: 'product'; productId: string }
   | { type: 'vendor'; vendorId: string }
   | { type: 'checkout' }
-  | { type: 'account'; tab: AccountSubRoute; orderId?: string };
+  | { type: 'account'; tab: AccountSubRoute; orderId?: string }
+  | { type: 'auth'; mode: 'signin' | 'register' | 'recovery' };
+
+function isProtectedView(view: ViewState): boolean {
+  return view.type === 'checkout' || view.type === 'account';
+}
 
 function parseHashRoute(hash: string): ViewState {
-  const clean = hash.replace(/^#\/?/, '').trim();
+  // Strip any query parameters when routing; recovery tokens are never trusted from arbitrary URL params
+  const withoutPrefix = hash.replace(/^#\/?/, '').split('?')[0].trim();
+  const clean = withoutPrefix;
+
   if (!clean || clean === 'home') return { type: 'home' };
   if (clean === 'explore' || clean === 'explore/new') return { type: 'explore' };
   if (clean === 'brands') return { type: 'brands' };
   if (clean === 'checkout') return { type: 'checkout' };
 
-  if (clean === 'auth' || clean === 'account/auth') {
-    return { type: 'account', tab: 'auth' };
+  if (clean === 'auth' || clean === 'auth/signin' || clean === 'account/auth') {
+    return { type: 'auth', mode: 'signin' };
   }
+  if (clean === 'auth/register') {
+    return { type: 'auth', mode: 'register' };
+  }
+  if (clean === 'auth/recovery' || clean === 'account/recovery') {
+    return { type: 'auth', mode: 'recovery' };
+  }
+
   if (clean === 'account') {
     return { type: 'account', tab: 'overview' };
   }
@@ -93,6 +113,10 @@ function buildHashForView(view: ViewState, newArrivalsPreset = false): string {
       return `#/vendor/${encodeURIComponent(view.vendorId)}`;
     case 'checkout':
       return '#/checkout';
+    case 'auth':
+      if (view.mode === 'register') return '#/auth/register';
+      if (view.mode === 'recovery') return '#/auth/recovery';
+      return '#/auth';
     case 'account':
       if (view.tab === 'overview') return '#/account';
       if (view.tab === 'orders' && view.orderId) {
@@ -103,9 +127,58 @@ function buildHashForView(view: ViewState, newArrivalsPreset = false): string {
 }
 
 export default function App() {
-  const [view, setView] = useState<ViewState>(() =>
-    typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : { type: 'home' }
-  );
+  const {
+    authStatus,
+    authUser,
+    isAuthenticated,
+    customer,
+    displayFirstName,
+    addresses,
+    defaultAddress,
+    preferences,
+    orders,
+    signInWithCredentials,
+    registerWithCredentials,
+    signOut,
+    deleteAccountPrototypeData,
+    saveProfileDetails,
+    upsertAddress,
+    deleteAddress,
+    setDefaultAddress,
+    updatePreferences,
+  } = useCustomerSession();
+
+  const [view, setView] = useState<ViewState>(() => {
+    if (typeof window === 'undefined') return { type: 'home' };
+    const parsed = parseHashRoute(window.location.hash);
+    if (!authUser && isProtectedView(parsed)) {
+      return { type: 'home' };
+    }
+    return parsed;
+  });
+
+  const lastPublicViewRef = useRef<ViewState>({ type: 'home' });
+  const [pendingAuthTarget, setPendingAuthTarget] = useState<ViewState | null>(() => {
+    if (typeof window === 'undefined' || authUser) return null;
+    const parsed = parseHashRoute(window.location.hash);
+    return isProtectedView(parsed) ? parsed : null;
+  });
+
+  const [authGate, setAuthGate] = useState<{
+    isOpen: boolean;
+    reason: 'checkout' | 'account';
+  }>(() => {
+    if (typeof window !== 'undefined' && !authUser) {
+      const parsed = parseHashRoute(window.location.hash);
+      if (isProtectedView(parsed)) {
+        return {
+          isOpen: true,
+          reason: parsed.type === 'checkout' ? 'checkout' : 'account',
+        };
+      }
+    }
+    return { isOpen: false, reason: 'account' };
+  });
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<FashionCategoryId>('all');
@@ -118,6 +191,29 @@ export default function App() {
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(true);
+  const [isSuggestionOpen, setIsSuggestionOpen] = useState(false);
+
+  // Session-scoped dismissal state with clean in-memory fallback when sessionStorage is unavailable
+  const suggestionDismissedFallbackRef = useRef(false);
+  const viewedProductIdsRef = useRef<Set<string>>(new Set());
+
+  const isSuggestionDismissed = useCallback((): boolean => {
+    if (suggestionDismissedFallbackRef.current) return true;
+    try {
+      return sessionStorage.getItem(SUGGESTION_DISMISSED_KEY) === '1';
+    } catch {
+      return suggestionDismissedFallbackRef.current;
+    }
+  }, []);
+
+  const markSuggestionDismissed = useCallback(() => {
+    suggestionDismissedFallbackRef.current = true;
+    try {
+      sessionStorage.setItem(SUGGESTION_DISMISSED_KEY, '1');
+    } catch {
+      // Fallback ref already updated
+    }
+  }, []);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -129,29 +225,37 @@ export default function App() {
     addItem,
     updateQuantity,
     removeItem,
-  } = useCart();
+  } = useCart(authUser?.id ?? null);
 
-  const {
-    customer,
-    displayFirstName,
-    addresses,
-    defaultAddress,
-    preferences,
-    orders,
-    saveProfileDetails,
-    upsertAddress,
-    deleteAddress,
-    setDefaultAddress,
-    updatePreferences,
-    clearDeviceSession,
-  } = useCustomerSession();
+  // Track last safe public view so protected dismissals return gracefully
+  useEffect(() => {
+    if (!isProtectedView(view) && view.type !== 'auth') {
+      lastPublicViewRef.current = view;
+    }
+  }, [view]);
 
-  // Keep view synchronized with browser Back/Forward & direct URL hash changes
+  // Synchronize URL hash with guarded routing for Back/Forward & manual hash edits
   useEffect(() => {
     const handleHashChange = () => {
       const nextHash = window.location.hash;
-      const nextView = parseHashRoute(nextHash);
-      setView(nextView);
+      const parsed = parseHashRoute(nextHash);
+
+      if (authStatus === 'guest' && isProtectedView(parsed)) {
+        setPendingAuthTarget(parsed);
+        setAuthGate({
+          isOpen: true,
+          reason: parsed.type === 'checkout' ? 'checkout' : 'account',
+        });
+        const fallbackView = lastPublicViewRef.current;
+        const fallbackHash = buildHashForView(fallbackView);
+        if (window.location.hash !== fallbackHash) {
+          window.history.replaceState(null, '', fallbackHash);
+        }
+        setView(fallbackView);
+        return;
+      }
+
+      setView(parsed);
       if (nextHash === '#/explore/new') {
         setSortBy('newest');
       }
@@ -159,23 +263,66 @@ export default function App() {
 
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  }, [authStatus]);
 
-  const navigateTo = (nextView: ViewState, options?: { newArrivals?: boolean; focusSearch?: boolean }) => {
-    const nextHash = buildHashForView(nextView, options?.newArrivals);
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
+  // Strategic single-session floating account suggestion after meaningful product browsing
+  useEffect(() => {
+    if (
+      authStatus === 'guest' &&
+      view.type === 'product' &&
+      !isWelcomeOpen &&
+      !isCartOpen &&
+      !authGate.isOpen &&
+      !isSuggestionDismissed()
+    ) {
+      viewedProductIdsRef.current.add(view.productId);
+      if (viewedProductIdsRef.current.size >= 2) {
+        const timer = window.setTimeout(() => {
+          if (!isSuggestionDismissed() && authStatus === 'guest') {
+            markSuggestionDismissed();
+            setIsSuggestionOpen(true);
+          }
+        }, 650);
+        return () => window.clearTimeout(timer);
+      }
     }
-    setView(nextView);
-    setIsCartOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [authStatus, view, isWelcomeOpen, isCartOpen, authGate.isOpen, isSuggestionDismissed, markSuggestionDismissed]);
 
-    if (options?.focusSearch) {
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 100);
-    }
-  };
+  const navigateTo = useCallback(
+    (nextView: ViewState, options?: { newArrivals?: boolean; focusSearch?: boolean }) => {
+      if (authStatus === 'guest' && isProtectedView(nextView)) {
+        setPendingAuthTarget(nextView);
+        setIsCartOpen(false);
+        setAuthGate({
+          isOpen: true,
+          reason: nextView.type === 'checkout' ? 'checkout' : 'account',
+        });
+        return;
+      }
+
+      const resolvedView: ViewState =
+        authStatus === 'authenticated' &&
+        nextView.type === 'auth' &&
+        nextView.mode !== 'recovery'
+          ? { type: 'account', tab: 'overview' }
+          : nextView;
+
+      const nextHash = buildHashForView(resolvedView, options?.newArrivals);
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash;
+      }
+      setView(resolvedView);
+      setIsCartOpen(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (options?.focusSearch) {
+        setTimeout(() => {
+          searchInputRef.current?.focus();
+        }, 100);
+      }
+    },
+    [authStatus]
+  );
 
   const navigateHome = () => navigateTo({ type: 'home' });
 
@@ -212,6 +359,55 @@ export default function App() {
   const handleSelectCategoryFromFooter = (categoryId: FashionCategoryId) => {
     setSelectedCategory(categoryId);
     navigateTo({ type: 'explore' });
+  };
+
+  const openAuthScreen = (mode: 'signin' | 'register') => {
+    setAuthGate((prev) => ({ ...prev, isOpen: false }));
+    setIsSuggestionOpen(false);
+    markSuggestionDismissed();
+    const targetHash = mode === 'register' ? '#/auth/register' : '#/auth';
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    setView({ type: 'auth', mode });
+    setIsCartOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleAuthSuccess = () => {
+    const destination =
+      pendingAuthTarget && isProtectedView(pendingAuthTarget)
+        ? pendingAuthTarget
+        : ({ type: 'account', tab: 'overview' } as ViewState);
+    setPendingAuthTarget(null);
+    const nextHash = buildHashForView(destination);
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+    setView(destination);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDismissAuthGate = () => {
+    setAuthGate((prev) => ({ ...prev, isOpen: false }));
+    setPendingAuthTarget(null);
+    const safeView = lastPublicViewRef.current;
+    const safeHash = buildHashForView(safeView);
+    if (window.location.hash !== safeHash && isProtectedView(parseHashRoute(window.location.hash))) {
+      window.history.replaceState(null, '', safeHash);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    setPendingAuthTarget(null);
+    navigateTo({ type: 'home' });
+  };
+
+  const handleDeleteAccount = async () => {
+    await deleteAccountPrototypeData();
+    setPendingAuthTarget(null);
+    navigateTo({ type: 'home' });
   };
 
   const featuredProducts = useMemo(
@@ -257,6 +453,7 @@ export default function App() {
       <Header
         activeSection={headerActiveSection}
         cartCount={cartCount}
+        isAuthenticated={isAuthenticated}
         customerFirstName={displayFirstName}
         onNavigateHome={navigateHome}
         onNavigateExplore={navigateExplore}
@@ -357,7 +554,27 @@ export default function App() {
           />
         )}
 
-        {view.type === 'checkout' && (
+        {view.type === 'auth' && (
+          <AuthViews
+            initialTab={view.mode === 'register' ? 'register' : 'signin'}
+            isRecoveryRoute={view.mode === 'recovery'}
+            bagCount={cartCount}
+            redirectReason={
+              pendingAuthTarget?.type === 'checkout'
+                ? 'checkout'
+                : pendingAuthTarget?.type === 'account'
+                ? 'account'
+                : null
+            }
+            onSignIn={signInWithCredentials}
+            onRegister={registerWithCredentials}
+            onAuthSuccess={handleAuthSuccess}
+            onBackToShopping={() => navigateTo(lastPublicViewRef.current)}
+          />
+        )}
+
+        {/* Strictly gated protected routes: Checkout and Customer Account only render when authenticated */}
+        {isAuthenticated && view.type === 'checkout' && (
           <CheckoutView
             items={cartItems}
             subtotalUsd={subtotalUsd}
@@ -368,7 +585,7 @@ export default function App() {
           />
         )}
 
-        {view.type === 'account' && (
+        {isAuthenticated && view.type === 'account' && (
           <AccountPage
             activeTab={view.tab}
             selectedOrderId={view.orderId}
@@ -386,7 +603,8 @@ export default function App() {
             onDeleteAddress={deleteAddress}
             onSetDefaultAddress={setDefaultAddress}
             onUpdatePreferences={updatePreferences}
-            onSignOut={clearDeviceSession}
+            onSignOut={handleSignOut}
+            onDeleteAccount={handleDeleteAccount}
           />
         )}
       </main>
@@ -415,6 +633,31 @@ export default function App() {
         onRemoveItem={removeItem}
         onProceedToCheckout={() => {
           navigateTo({ type: 'checkout' });
+        }}
+      />
+
+      <AuthGateModal
+        isOpen={authGate.isOpen}
+        reason={authGate.reason}
+        hasBagItems={cartCount > 0}
+        onSignIn={() => openAuthScreen('signin')}
+        onCreateAccount={() => openAuthScreen('register')}
+        onDismiss={handleDismissAuthGate}
+      />
+
+      <AccountSuggestionModal
+        isOpen={isSuggestionOpen}
+        onCreateAccount={() => {
+          setPendingAuthTarget({ type: 'account', tab: 'overview' });
+          openAuthScreen('register');
+        }}
+        onSignIn={() => {
+          setPendingAuthTarget({ type: 'account', tab: 'overview' });
+          openAuthScreen('signin');
+        }}
+        onContinueAsGuest={() => {
+          markSuggestionDismissed();
+          setIsSuggestionOpen(false);
         }}
       />
 

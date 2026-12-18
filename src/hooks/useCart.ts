@@ -1,8 +1,78 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEV_PRODUCTS } from '../data/devCatalog';
 import { CartItem, Product } from '../types/marketplace';
 
-const CART_STORAGE_KEY = 'kolo_phase1_cart_v1';
+const GUEST_CART_STORAGE_KEY = 'kolo_guest_cart_v1';
+const LEGACY_CART_STORAGE_KEY = 'kolo_phase1_cart_v1';
+
+function getCartStorageKey(userId: string | null): string {
+  return userId ? `kolo_account_cart_v1_${userId}` : GUEST_CART_STORAGE_KEY;
+}
+
+function readCartFromStorage(storageKey: string): CartItem[] {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is CartItem =>
+        !!entry &&
+        typeof entry === 'object' &&
+        typeof entry.key === 'string' &&
+        typeof entry.productId === 'string' &&
+        typeof entry.variantId === 'string' &&
+        typeof entry.quantity === 'number' &&
+        entry.quantity > 0
+    );
+  } catch {
+    return [];
+  }
+}
+
+function readInitialGuestCart(): CartItem[] {
+  const guestItems = readCartFromStorage(GUEST_CART_STORAGE_KEY);
+  if (guestItems.length > 0) return guestItems;
+  const legacyItems = readCartFromStorage(LEGACY_CART_STORAGE_KEY);
+  if (legacyItems.length > 0) {
+    try {
+      localStorage.setItem(GUEST_CART_STORAGE_KEY, JSON.stringify(legacyItems));
+      localStorage.removeItem(LEGACY_CART_STORAGE_KEY);
+    } catch {
+      // Ignore storage migration errors
+    }
+    return legacyItems;
+  }
+  return [];
+}
+
+/**
+ * Deduplicate and stock-clamp cart items when merging a guest bag into an authenticated customer's bag.
+ */
+export function mergeCartItems(guestItems: CartItem[], accountItems: CartItem[]): CartItem[] {
+  const mergedMap = new Map<string, CartItem>();
+
+  for (const item of [...accountItems, ...guestItems]) {
+    const product = DEV_PRODUCTS.find((p) => p.id === item.productId);
+    if (!product || !product.isAvailable) continue;
+    const variant = product.variants.find((v) => v.id === item.variantId) || product.variants[0];
+    if (!variant || variant.stockQuantity <= 0) continue;
+
+    const existing = mergedMap.get(item.key);
+    const combinedQty = (existing?.quantity ?? 0) + Math.max(1, item.quantity);
+    const clampedQty = Math.min(combinedQty, variant.stockQuantity);
+
+    mergedMap.set(item.key, {
+      key: item.key,
+      productId: product.id,
+      variantId: variant.id,
+      vendorId: product.vendorId,
+      quantity: clampedQty,
+    });
+  }
+
+  return Array.from(mergedMap.values());
+}
 
 export interface HydratedCartItem extends CartItem {
   product: Product;
@@ -12,25 +82,52 @@ export interface HydratedCartItem extends CartItem {
   lineSubtotalUsd: number;
 }
 
-export function useCart() {
-  const [items, setItems] = useState<CartItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY);
-      if (!saved) return [];
-      const parsed = JSON.parse(saved);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+export function useCart(authenticatedUserId: string | null = null) {
+  const activeScopeRef = useRef<string | null>(authenticatedUserId);
 
+  const [items, setItems] = useState<CartItem[]>(() =>
+    authenticatedUserId
+      ? readCartFromStorage(getCartStorageKey(authenticatedUserId))
+      : readInitialGuestCart()
+  );
+
+  // Switch active cart store cleanly when authentication state changes
   useEffect(() => {
+    if (authenticatedUserId) {
+      const accountKey = getCartStorageKey(authenticatedUserId);
+      const accountItems = readCartFromStorage(accountKey);
+      const guestItems = readCartFromStorage(GUEST_CART_STORAGE_KEY);
+
+      if (guestItems.length > 0) {
+        const merged = mergeCartItems(guestItems, accountItems);
+        activeScopeRef.current = authenticatedUserId;
+        setItems(merged);
+        try {
+          localStorage.setItem(accountKey, JSON.stringify(merged));
+          localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+      } else {
+        activeScopeRef.current = authenticatedUserId;
+        setItems(accountItems);
+      }
+    } else {
+      activeScopeRef.current = null;
+      setItems(readInitialGuestCart());
+    }
+  }, [authenticatedUserId]);
+
+  // Persist changes to active cart scope only after scope transition completes
+  useEffect(() => {
+    if (activeScopeRef.current !== authenticatedUserId) return;
+    const activeKey = getCartStorageKey(authenticatedUserId);
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(activeKey, JSON.stringify(items));
     } catch {
       // Ignore storage quota issues in private browsing
     }
-  }, [items]);
+  }, [items, authenticatedUserId]);
 
   const hydratedItems: HydratedCartItem[] = useMemo(() => {
     return items
@@ -74,10 +171,13 @@ export function useCart() {
     [hydratedItems]
   );
 
-  const getQuantityInCart = (productId: string, variantId: string) => {
-    const key = `${productId}__${variantId}`;
-    return hydratedItems.find((i) => i.key === key)?.quantity ?? 0;
-  };
+  const getQuantityInCart = useCallback(
+    (productId: string, variantId: string) => {
+      const key = `${productId}__${variantId}`;
+      return hydratedItems.find((i) => i.key === key)?.quantity ?? 0;
+    },
+    [hydratedItems]
+  );
 
   const addItem = (product: Product, variantId: string, quantity: number) => {
     const variant = product.variants.find((v) => v.id === variantId);

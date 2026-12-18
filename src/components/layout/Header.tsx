@@ -7,6 +7,7 @@ export type ActiveNavSection = 'home' | 'explore' | 'brands' | 'new-arrivals' | 
 interface HeaderProps {
   activeSection: ActiveNavSection;
   cartCount: number;
+  isAuthenticated: boolean;
   customerFirstName?: string;
   onNavigateHome: () => void;
   onNavigateExplore: (preset?: 'all' | 'new-arrivals') => void;
@@ -19,6 +20,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activeSection,
   cartCount,
+  isAuthenticated,
   customerFirstName,
   onNavigateHome,
   onNavigateExplore,
@@ -91,12 +93,16 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenAccount}
-            aria-label={customerFirstName ? `Account (${customerFirstName})` : 'Customer Account'}
+            aria-label={
+              isAuthenticated && customerFirstName
+                ? `Account (${customerFirstName})`
+                : 'Sign in or open account'
+            }
             className="min-h-[44px] min-w-[44px] md:px-3 flex items-center justify-center gap-2 rounded-lg text-slate-600 hover:text-[#002868] hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-[#002868]"
           >
             <User className="w-5 h-5 shrink-0" />
             <span className="hidden lg:inline text-sm font-medium whitespace-nowrap shrink-0">
-              {customerFirstName ? customerFirstName : 'Account'}
+              {isAuthenticated ? customerFirstName || 'Account' : 'Sign In'}
             </span>
           </button>
 

@@ -215,7 +215,7 @@ export const OrdersSection: React.FC<OrdersSectionProps> = ({
             You haven’t placed an order yet
           </h3>
           <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-            Once online checkout is enabled and you complete a purchase with a Liberian fashion studio, your order reference, payment status, and delivery timeline will appear here.
+            When you complete a purchase with a Liberian fashion vendor, your order reference, payment status, and delivery timeline will appear here.
           </p>
           <div className="pt-2">
             <button
