@@ -34,12 +34,31 @@
   }
 }
 
+/* Subtle Ken Burns motion exclusively on active Discover & Brands hero slides */
+@keyframes kolo-ken-burns {
+  0% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(0, -1%, 0);
+  }
+}
+
+.kolo-hero-active-img {
+  animation: kolo-ken-burns 9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .kolo-hero-active-img {
+    animation: none !important;
   }
 }
 

@@ -6,3 +6,13 @@ coverage/
 *.log
 .env*
 !.env.example
+# Cloudflare local development
+.dev.vars
+.wrangler/
+# Private configuration and credentials
+.npmrc
+*.pem
+*.key
+# Supabase local development
+supabase/.temp/
+supabase/.env
